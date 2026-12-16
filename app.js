@@ -68,7 +68,7 @@
       const item = document.createElement('li');
       const link = document.createElement('a');
       link.href = '#' + requiredId;
-      link.textContent = title(requiredId) + (requiredId === 's6' && state.waiting ? '（等待审批 / 接受邀请）' : '');
+      link.textContent = title(requiredId) + (requiredId === 's6' && state.waiting ? '（等待邀请 / 接受邀请）' : '');
       item.append(link); list.append(item);
     });
     target.append(heading, description, list);

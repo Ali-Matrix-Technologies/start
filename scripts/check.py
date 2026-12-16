@@ -65,6 +65,27 @@ for path in sorted(ROOT.rglob('*')):
     if path.suffix != '.css' and handle.search(source.replace('@openai/codex', '')):
         errors.append('Possible personal handle: ' + str(path.relative_to(ROOT)))
 
+# ADR-0015 v2 (infra): no permission/onboarding request wording on the public page.
+# Same pattern and paths as start#20 AC1; every text file under img/ and scripts/ except this file.
+retired = re.compile(r'权限与申请|/request|/status|入职申请|入职单|审批|批准|申请加入|提交申请|申请已提交|权限申请|邀请已发出')
+# The one permission sentence (start#20 AC3). Outside it, the page and README never say 申请.
+ACCESS = '工作权限由管理员按岗位开通，不需要申请；被挡住时在「求助」说明卡在哪，或联系引路人。'
+scanned = [ROOT / 'index.html', ROOT / 'app.js', ROOT / 'README.md']
+scanned += [p for d in ('img', 'scripts') for p in sorted((ROOT / d).rglob('*')) if p.is_file()]
+for path in scanned:
+    if path.resolve() == Path(__file__).resolve():
+        continue
+    try:
+        text = path.read_text(encoding='utf-8')
+    except UnicodeDecodeError:
+        continue  # binary assets such as PNG
+    for n, line in enumerate(text.splitlines(), 1):
+        where = f'{path.relative_to(ROOT)}:{n}'
+        if retired.search(line):
+            errors.append('Retired request/approval wording: ' + where)
+        elif path.name in ('index.html', 'README.md') and path.parent == ROOT and '申请' in line.replace(ACCESS, ''):
+            errors.append('Request wording outside the permission sentence: ' + where)
+
 if errors:
     print('\n'.join(errors), file=sys.stderr)
     sys.exit(1)
