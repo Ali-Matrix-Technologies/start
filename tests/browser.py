@@ -111,6 +111,7 @@ try:
         for retired in ('权限与申请', '/request', '/status', '审批', '入职申请', 'Morpheus', '/sponsor', '我的工作台', '工作台', '看板', 't.me/'):
             assert retired not in body, retired
         assert page.locator('a[href*="t.me/"]').count() == 0, 'no Telegram bot deep links'
+        assert '已加入' not in page.locator('#s3').text_content(), 's3 must not require org membership (invite may still be pending)'
         page.reload()
         expect(page.locator('#complete')).to_be_visible()
         # Reopening a prerequisite prevents false completion, even with old downstream checks.
