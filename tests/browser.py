@@ -58,7 +58,7 @@ try:
         expect(page.locator('#s0 .next-button')).to_be_disabled()
         page.screenshot(path=str(ARTIFACTS / 'desktop.png'), full_page=True)
 
-        # A newcomer submits early, prepares tools while waiting, then returns to the invite.
+        # A newcomer binds GitHub, prepares tools while waiting for the invite, then returns to accept it.
         mark(page, 's0')
         page.locator('#s0 .next-button').click()
         expect(page.locator('#s1')).to_be_visible()
@@ -66,8 +66,8 @@ try:
         expect(page.locator('#s0')).to_be_visible()
         mark(page, 's1')
         go(page, 's6')
-        expect(page.locator('#s6')).to_contain_text('等待管理员邀请')
-        expect(page.locator('#s6')).to_contain_text('刷新状态')
+        expect(page.locator('#s6 .flow-list')).to_contain_text('等待管理员邀请')
+        expect(page.locator('#s6 .flow-list')).to_contain_text('刷新状态')
         s6_text = page.locator('#s6').text_content() + page.locator('#s6 img').get_attribute('alt')
         assert '申请' not in s6_text and '审批' not in s6_text, 'step 3 must not mention requests or approval'
         page.locator('#wait-approval').click()
@@ -100,8 +100,10 @@ try:
         expect(page.locator('#complete')).to_be_visible()
         expect(page.locator('#ptext')).to_have_text('11 / 11')
         expect(page.locator('#complete')).to_contain_text(ACCESS)
-        for ref in ('project-work', 'teleport', 'glossary', 's8'):
-            assert ACCESS in page.locator('#' + ref).text_content(), (ref, 'permission sentence')
+        for ref in ('complete', 'project-work', 'teleport', 'glossary', 's8'):
+            text = page.locator('#' + ref).text_content()
+            assert text.count(ACCESS) == 1, (ref, 'exactly one permission sentence')
+            assert '申请' not in text.replace(ACCESS, ''), (ref, 'no other request wording')
         body = page.locator('body').text_content()
         for retired in ('权限与申请', '/request', '/status', '审批', '入职申请'):
             assert retired not in body, retired
