@@ -13,6 +13,7 @@ KEY = 'ali-start-v1'
 ORDER = ['s0', 's1', 's6', 's2', 's3', 's4', 's5', 's9', 's10', 's7', 's8']
 REFS = ['tools', 'telegram', 'teleport', 'commands', 'glossary', 'help', 'project-work']
 # infra ADR-0015 v2: one permission sentence everywhere; no request/approval wording in step 3.
+# infra ADR-0018: Morpheus is retired; onboarding goes through the guide (引路人) and a manual admin invite.
 ACCESS = '工作权限由管理员按岗位开通，不需要申请；被挡住时在「求助」说明卡在哪，或联系引路人。'
 ARTIFACTS = Path(os.environ.get('SCREENSHOT_DIR', str(Path(gettempdir()) / 'ali-start-qa')))
 ARTIFACTS.mkdir(parents=True, exist_ok=True)
@@ -58,7 +59,7 @@ try:
         expect(page.locator('#s0 .next-button')).to_be_disabled()
         page.screenshot(path=str(ARTIFACTS / 'desktop.png'), full_page=True)
 
-        # A newcomer binds GitHub, prepares tools while waiting for the invite, then returns to accept it.
+        # A newcomer gives the guide their GitHub username, prepares tools while waiting for the invite, then returns to accept it.
         mark(page, 's0')
         page.locator('#s0 .next-button').click()
         expect(page.locator('#s1')).to_be_visible()
@@ -67,9 +68,11 @@ try:
         mark(page, 's1')
         go(page, 's6')
         expect(page.locator('#s6 .flow-list')).to_contain_text('等待管理员邀请')
-        expect(page.locator('#s6 .flow-list')).to_contain_text('刷新状态')
-        s6_text = page.locator('#s6').text_content() + page.locator('#s6 img').get_attribute('alt')
+        expect(page.locator('#s6 .flow-list')).to_contain_text('把 GitHub 用户名告诉引路人')
+        expect(page.locator('#s6 img')).to_have_count(0)
+        s6_text = page.locator('#s6').text_content()
         assert '申请' not in s6_text and '审批' not in s6_text, 'step 3 must not mention requests or approval'
+        assert '/start' not in s6_text and '刷新状态' not in s6_text, 'step 3 must not send newcomers to the retired bot'
         page.locator('#wait-approval').click()
         expect(page.locator('#s2')).to_be_visible()
         expect(page.locator('[data-nav=s6] .nav-status')).to_have_text('等待中')
@@ -105,8 +108,10 @@ try:
             assert text.count(ACCESS) == 1, (ref, 'exactly one permission sentence')
             assert '申请' not in text.replace(ACCESS, ''), (ref, 'no other request wording')
         body = page.locator('body').text_content()
-        for retired in ('权限与申请', '/request', '/status', '审批', '入职申请'):
+        for retired in ('权限与申请', '/request', '/status', '审批', '入职申请', 'Morpheus', '/sponsor', '我的工作台', '工作台', '看板', 't.me/'):
             assert retired not in body, retired
+        assert page.locator('a[href*="t.me/"]').count() == 0, 'no Telegram bot deep links'
+        assert '已加入' not in page.locator('#s3').text_content(), 's3 must not require org membership (invite may still be pending)'
         page.reload()
         expect(page.locator('#complete')).to_be_visible()
         # Reopening a prerequisite prevents false completion, even with old downstream checks.
