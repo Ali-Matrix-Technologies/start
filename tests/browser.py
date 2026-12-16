@@ -12,6 +12,8 @@ ROOT = Path(__file__).resolve().parents[1]
 KEY = 'ali-start-v1'
 ORDER = ['s0', 's1', 's6', 's2', 's3', 's4', 's5', 's9', 's10', 's7', 's8']
 REFS = ['tools', 'telegram', 'teleport', 'commands', 'glossary', 'help', 'project-work']
+# infra ADR-0015 v2: one permission sentence everywhere; no request/approval wording in step 3.
+ACCESS = '工作权限由管理员按岗位开通，不需要申请；被挡住时在「求助」说明卡在哪，或联系引路人。'
 ARTIFACTS = Path(os.environ.get('SCREENSHOT_DIR', str(Path(gettempdir()) / 'ali-start-qa')))
 ARTIFACTS.mkdir(parents=True, exist_ok=True)
 
@@ -64,6 +66,10 @@ try:
         expect(page.locator('#s0')).to_be_visible()
         mark(page, 's1')
         go(page, 's6')
+        expect(page.locator('#s6')).to_contain_text('等待管理员邀请')
+        expect(page.locator('#s6')).to_contain_text('刷新状态')
+        s6_text = page.locator('#s6').text_content() + page.locator('#s6 img').get_attribute('alt')
+        assert '申请' not in s6_text and '审批' not in s6_text, 'step 3 must not mention requests or approval'
         page.locator('#wait-approval').click()
         expect(page.locator('#s2')).to_be_visible()
         expect(page.locator('[data-nav=s6] .nav-status')).to_have_text('等待中')
@@ -71,7 +77,7 @@ try:
         expect(page.locator('#s2 .panel.on')).to_have_attribute('data-os', 'win')
         go(page, 's7')
         expect(page.locator('#install-content')).to_be_hidden()
-        expect(page.locator('#prerequisites')).to_contain_text('等待审批')
+        expect(page.locator('#prerequisites')).to_contain_text('等待邀请')
         expect(page.locator('#s7 input')).to_be_disabled()
         for step in ['s2', 's3', 's4', 's5', 's9', 's10']:
             mark(page, step)
@@ -93,6 +99,12 @@ try:
         page.locator('#s8 .next-button').click()
         expect(page.locator('#complete')).to_be_visible()
         expect(page.locator('#ptext')).to_have_text('11 / 11')
+        expect(page.locator('#complete')).to_contain_text(ACCESS)
+        for ref in ('project-work', 'teleport', 'glossary', 's8'):
+            assert ACCESS in page.locator('#' + ref).text_content(), (ref, 'permission sentence')
+        body = page.locator('body').text_content()
+        for retired in ('权限与申请', '/request', '/status', '审批', '入职申请'):
+            assert retired not in body, retired
         page.reload()
         expect(page.locator('#complete')).to_be_visible()
         # Reopening a prerequisite prevents false completion, even with old downstream checks.
@@ -164,6 +176,7 @@ try:
             go(phone_page, 'project-work')
             expect(phone_page.locator('#project-work')).to_contain_text('独立 worktree')
             expect(phone_page.locator('#project-work')).to_contain_text('远程分支和本地分支')
+            expect(phone_page.locator('#project-work')).to_contain_text(ACCESS)
             phone_page.screenshot(path=str(ARTIFACTS / (device.replace(' ', '-') + '-project.png')), full_page=True)
             phone.close()
 
@@ -205,7 +218,7 @@ try:
         setup_page.screenshot(path=str(ARTIFACTS / 'installer-desktop.png'), full_page=True)
         setup.close()
         browser.close()
-        print('PASS: onboarding, approval, prerequisites, history, persistence, migration, clipboard, mobile, dark, reduced motion, no-JS')
+        print('PASS: onboarding, invite wait, prerequisites, history, persistence, migration, clipboard, mobile, dark, reduced motion, no-JS')
         print(f'Screenshots: {ARTIFACTS}')
 finally:
     server.shutdown()

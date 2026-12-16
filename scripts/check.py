@@ -65,6 +65,18 @@ for path in sorted(ROOT.rglob('*')):
     if path.suffix != '.css' and handle.search(source.replace('@openai/codex', '')):
         errors.append('Possible personal handle: ' + str(path.relative_to(ROOT)))
 
+# ADR-0015 v2 (infra): no permission/onboarding request wording on the public page.
+retired = re.compile(r'权限与申请|/request|/status|入职申请|入职单|审批|批准|申请加入|提交申请|申请已提交|权限申请|邀请已发出')
+for name in ('index.html', 'app.js', 'README.md'):
+    for n, line in enumerate((ROOT / name).read_text().splitlines(), 1):
+        if retired.search(line):
+            errors.append(f'Retired request/approval wording: {name}:{n}')
+for path in sorted((ROOT / 'img').rglob('*')) + sorted((ROOT / 'scripts').rglob('*')):
+    if path.is_file() and path.name != 'check.py' and path.suffix in ('.svg', '.sh', '.ps1', '.py', '.js'):
+        for n, line in enumerate(path.read_text(errors='ignore').splitlines(), 1):
+            if retired.search(line):
+                errors.append(f'Retired request/approval wording: {path.relative_to(ROOT)}:{n}')
+
 if errors:
     print('\n'.join(errors), file=sys.stderr)
     sys.exit(1)
