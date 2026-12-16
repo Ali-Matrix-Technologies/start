@@ -66,8 +66,11 @@ for path in sorted(ROOT.rglob('*')):
         errors.append('Possible personal handle: ' + str(path.relative_to(ROOT)))
 
 # ADR-0015 v2 (infra): no permission/onboarding request wording on the public page.
-# Same pattern and paths as start#20 AC1; every text file under img/ and scripts/ except this file.
-retired = re.compile(r'权限与申请|/request|/status|入职申请|入职单|审批|批准|申请加入|提交申请|申请已提交|权限申请|邀请已发出')
+# ADR-0018 (infra#99): Morpheus is retired, so no bot entry points either. /start is matched only as a
+# command (not the Pages path github.io/start/... or the repo name .../start). ASCII \w/\b so 发送/start绑定 is caught.
+# Same paths as start#20 AC1; every text file under img/ and scripts/ except this file.
+retired = re.compile(r'权限与申请|/request|/status|入职申请|入职单|审批|批准|申请加入|提交申请|申请已提交|权限申请|邀请已发出'
+                     r'|(?i:morpheus)|/sponsor|工作台|看板|代发|t\.me/|(?a:(?<![\w.-])/start\b(?!/))')
 # The one permission sentence (start#20 AC3). Outside it, the page and README never say 申请.
 ACCESS = '工作权限由管理员按岗位开通，不需要申请；被挡住时在「求助」说明卡在哪，或联系引路人。'
 scanned = [ROOT / 'index.html', ROOT / 'app.js', ROOT / 'README.md']
